@@ -1028,7 +1028,7 @@
   <!-- =====================================================================
        VIEW 1: คลังโปรเจค (Project Library)
        ===================================================================== -->
-  <main id="hubView" class="container no-print" hidden>
+  <main id="hubView" class="container no-print">
     <header class="hub-header">
       <div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
@@ -1075,7 +1075,7 @@
   <!-- =====================================================================
        VIEW 2: WORKSPACE
        ===================================================================== -->
-  <main id="workspaceView" class="container no-print">
+  <main id="workspaceView" class="container no-print" hidden>
 
     <header class="ws-header">
       <div class="ws-header-top">
@@ -1954,7 +1954,10 @@
               }) });
             });
             paintLock();
-          }).catch(function () { busyPoll = false; });
+          }).catch(function (e) {
+            busyPoll = false;
+            if (!activeProject && !projectsIndex.length) showErrorBanner('ต่อฐานข้อมูลไม่ได้: ' + String(e.message).slice(0, 200));
+          });
         };
         setInterval(function () { if (!document.hidden) pollNow(); }, 5000);
         return {
