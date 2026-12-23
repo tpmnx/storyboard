@@ -1137,7 +1137,7 @@
       <div class="panel-head">
         <div class="panel-title">
           <span class="dot" style="background:var(--gold);width:9px;height:9px;"></span>
-          <span>โทนคลิปและแนวทางตัดต่อ</span>
+          <span>รายละเอียดคลิป</span>
           <span id="toneHeaderBadge" class="pill pill-slate">ยังไม่ได้ตั้งชื่อโทน</span>
         </div>
         <button type="button" id="btnToggleTone" class="btn btn-sm">กางออก ▾</button>
@@ -1148,11 +1148,11 @@
         <div class="tone-templates-box">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div>
-              <strong style="font-size:12.5px;">แม่แบบโทนคลิปของทีม (ใช้ร่วมได้ทุกโปรเจค)</strong>
+              <strong style="font-size:12.5px;">แม่แบบรายละเอียดคลิปของทีม (ใช้ร่วมได้ทุกโปรเจค)</strong>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" id="btnSaveToneTemplate" class="btn btn-gold btn-sm">+ บันทึกเป็นแม่แบบ</button>
-              <button type="button" id="btnClearToneFields" class="btn btn-danger-outline btn-sm">ล้างช่องโทนทั้งหมด</button>
+              <button type="button" id="btnClearToneFields" class="btn btn-danger-outline btn-sm">ล้างรายละเอียดทั้งหมด</button>
             </div>
           </div>
           <div id="toneTemplateList" class="tone-tpl-list"></div>
@@ -1164,39 +1164,16 @@
           <input type="text" id="toneNameInput" class="input" placeholder="เช่น สดใสเป็นกันเอง, สารคดีคลีน ๆ, หรือตั้งชื่อโทนของทีมเอง" />
         </div>
 
-        <!-- 6 Core Blank-by-Default Editable Style Fields -->
-        <div class="tone-grid">
-          <div>
-            <label class="field-label" for="toneOverview">ภาพรวม / บรรยากาศคลิป</label>
-            <textarea id="toneOverview" class="textarea" data-tone-field="overview" rows="2" placeholder="เช่น โทนสดใส เข้าถึงง่าย เล่าเรื่องผ่านมุมมองรุ่นพี่..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="tonePacing">จังหวะการตัดต่อ (Pacing)</label>
-            <textarea id="tonePacing" class="textarea" data-tone-field="pacing" rows="2" placeholder="เช่น คัตกระชับ 2–4 วินาที/ช็อต หรือสลับช้า–เร็วตามเพลง..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="toneAudio">สไตล์เพลง &amp; เสียงประกอบ (BGM / SFX / Voice)</label>
-            <textarea id="toneAudio" class="textarea" data-tone-field="audio" rows="2" placeholder="เช่น เพลง Lo-fi เบา ๆ คู่เสียงพากย์ หรือเสียงบรรยากาศจริง..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="toneColor">โทนสี &amp; แสง (Color &amp; Lighting)</label>
-            <textarea id="toneColor" class="textarea" data-tone-field="color" rows="2" placeholder="เช่น แสงธรรมชาติสว่างคลีน หรือโทนอุ่นนุ่ม..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="toneTypography">สไตล์ตัวหนังสือ / ซับไตเติล</label>
-            <textarea id="toneTypography" class="textarea" data-tone-field="typography" rows="2" placeholder="เช่น ฟอนต์ไม่มีหัวคลีน ๆ ขึ้นชื่อสถานที่มุมล่างซ้าย..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="toneCameraStyle">แนวทางมุมกล้อง &amp; ทรานซิชัน</label>
-            <textarea id="toneCameraStyle" class="textarea" data-tone-field="cameraStyle" rows="2" placeholder="เช่น เน้น Gimbal เดินตาม, Match cut ตามประตู..."></textarea>
-          </div>
+        <div>
+          <label class="field-label" for="toneOverview">รายละเอียด</label>
+          <textarea id="toneOverview" class="textarea" data-tone-field="overview" rows="6" placeholder="เล่าภาพรวมของคลิป เช่น บรรยากาศ จังหวะตัดต่อ เพลง โทนสี ตัวหนังสือ มุมกล้อง..."></textarea>
         </div>
 
         <!-- Unlimited User-Added Custom Fields -->
         <div class="custom-fields-wrap">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-            <strong style="font-size:12.5px;color:var(--text-muted);">ช่องกำหนดเองเพิ่มเติม (Custom Fields)</strong>
-            <button type="button" id="btnAddToneCustomField" class="btn btn-sm" style="color:var(--crimson);border-color:var(--crimson-border);background:var(--crimson-soft);">+ เพิ่มหัวข้อกำหนดเอง</button>
+            <strong style="font-size:12.5px;color:var(--text-muted);">Ref อ้างอิง</strong>
+            <button type="button" id="btnAddToneCustomField" class="btn btn-sm" style="color:var(--crimson);border-color:var(--crimson-border);background:var(--crimson-soft);">+ เพิ่ม Ref</button>
           </div>
           <div id="toneCustomFieldsList"></div>
         </div>
@@ -1477,7 +1454,7 @@
       <div class="modal-body" style="font-size:13px;color:var(--text-muted);">
         โปรเจคนี้มีข้อความโทนคลิปอยู่แล้ว ต้องการนำแม่แบบมาใช้อย่างไรครับ?
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="btnApplyTplReplace" style="justify-content:flex-start;">แทนที่ทุกช่อง (รวมช่องกำหนดเอง)</button>
+          <button type="button" class="btn btn-primary" id="btnApplyTplReplace" style="justify-content:flex-start;">แทนที่ทั้งหมด (รวม Ref)</button>
           <button type="button" class="btn btn-teal" id="btnApplyTplFillEmpty" style="justify-content:flex-start;">เติมเฉพาะช่องที่ยังว่าง</button>
           <button type="button" class="btn" id="btnApplyTplCancel" style="justify-content:flex-start;">ยกเลิก</button>
         </div>
@@ -1766,12 +1743,7 @@
       ];
 
       var CORE_TONE_FIELDS = [
-        { key: 'overview', label: 'ภาพรวม / บรรยากาศคลิป' },
-        { key: 'pacing', label: 'จังหวะการตัดต่อ (Pacing)' },
-        { key: 'audio', label: 'สไตล์เพลง & เสียงประกอบ (BGM / SFX / Voice)' },
-        { key: 'color', label: 'โทนสี & แสง (Color & Lighting)' },
-        { key: 'typography', label: 'สไตล์ตัวหนังสือ / ซับไตเติล' },
-        { key: 'cameraStyle', label: 'แนวทางมุมกล้อง & ทรานซิชัน' }
+        { key: 'overview', label: 'รายละเอียด' }
       ];
 
       var STATUS_PILL_CLASS = {
@@ -2229,6 +2201,12 @@
         t.color = typeof raw.color === 'string' ? raw.color : '';
         t.typography = typeof raw.typography === 'string' ? raw.typography : (typeof raw.graphics === 'string' ? raw.graphics : '');
         t.cameraStyle = typeof raw.cameraStyle === 'string' ? raw.cameraStyle : '';
+        var parts = t.overview ? [t.overview] : [];
+        [['pacing', 'จังหวะตัดต่อ'], ['audio', 'เพลง/เสียง'], ['color', 'สี/แสง'], ['typography', 'ตัวหนังสือ'], ['cameraStyle', 'มุมกล้อง']].forEach(function (f) {
+          if (t[f[0]].trim()) parts.push(f[1] + ': ' + t[f[0]]);
+          t[f[0]] = '';
+        });
+        t.overview = parts.join('\n');
         if (Array.isArray(raw.customFields)) {
           t.customFields = raw.customFields.map(function (f) {
             return { id: f.id || uid('cf'), label: String(f.label || ''), value: String(f.value || '') };
@@ -2558,13 +2536,13 @@
 
         var cfList = document.getElementById('toneCustomFieldsList');
         if (!t.customFields.length) {
-          cfList.innerHTML = '<div style="font-size:12px;color:var(--text-soft);margin-top:6px;">ยังไม่มีหัวข้อกำหนดเอง — กดปุ่ม "+ เพิ่มหัวข้อกำหนดเอง" เพื่อเพิ่มได้ไม่จำกัด</div>';
+          cfList.innerHTML = '<div style="font-size:12px;color:var(--text-soft);margin-top:6px;">ยังไม่มี Ref — กดปุ่ม "+ เพิ่ม Ref" เพื่อเพิ่ม</div>';
         } else {
           cfList.innerHTML = t.customFields.map(function (cf, i) {
             return '<div class="custom-field-row">' +
-              '<input type="text" class="input" data-cf-label="' + i + '" value="' + escapeHtml(cf.label) + '" placeholder="ชื่อหัวข้อ (เช่น LUT, ลิงก์ Ref)" />' +
-              '<textarea class="textarea" rows="1" style="min-height:36px;" data-cf-value="' + i + '" placeholder="รายละเอียด...">' + escapeHtml(cf.value) + '</textarea>' +
-              '<button type="button" class="btn btn-danger-outline btn-icon" data-cf-del="' + i + '" title="ลบหัวข้อนี้">' +
+              '<input type="text" class="input" data-cf-label="' + i + '" value="' + escapeHtml(cf.label) + '" placeholder="ชื่อ Ref" />' +
+              '<textarea class="textarea" rows="1" style="min-height:36px;" data-cf-value="' + i + '" placeholder="รายละเอียด หรือวางลิงก์...">' + escapeHtml(cf.value) + '</textarea>' +
+              '<button type="button" class="btn btn-danger-outline btn-icon" data-cf-del="' + i + '" title="ลบ Ref นี้">' +
                 '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>' +
               '</button>' +
             '</div>';
@@ -2874,7 +2852,7 @@
         if (Array.isArray(tone.customFields)) {
           tone.customFields.forEach(function (cf) {
             var lbl = (cf.label || '').trim(), val = (cf.value || '').trim();
-            if (lbl || val) items.push({ label: lbl || 'หัวข้อกำหนดเอง', value: val || '-' });
+            if (lbl || val) items.push({ label: lbl || 'Ref', value: val || '-' });
           });
         }
         return items;
@@ -2916,7 +2894,7 @@
         if (opts.showTone && toneHasContent(activeProject.tone)) {
           var tItems = buildToneExportItems(activeProject.tone);
           html += '<div class="pdf-card" style="background:#FAFBFD;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;margin-bottom:16px;">' +
-            '<div style="font-size:12px;font-weight:700;color:#B81D33;margin-bottom:6px;">โทนคลิปและแนวทางตัดต่อ' + (activeProject.tone.name ? ': ' + escapeHtml(activeProject.tone.name) : '') + '</div>' +
+            '<div style="font-size:12px;font-weight:700;color:#B81D33;margin-bottom:6px;">รายละเอียดคลิป' + (activeProject.tone.name ? ': ' + escapeHtml(activeProject.tone.name) : '') + '</div>' +
             (tItems.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;font-size:11px;">' + tItems.map(function (x) {
               return '<div><strong>' + escapeHtml(x.label) + ':</strong> ' + escapeHtml(x.value) + '</div>';
             }).join('') + '</div>' : '') +
@@ -3011,7 +2989,7 @@
         var tcs = getTimecodes(activeProject.scenes);
         var lines = ['# ' + activeProject.meta.title, ''];
         if (toneHasContent(activeProject.tone)) {
-          lines.push('## โทนคลิปและแนวทางตัดต่อ' + (activeProject.tone.name ? ': ' + activeProject.tone.name : ''));
+          lines.push('## รายละเอียดคลิป' + (activeProject.tone.name ? ': ' + activeProject.tone.name : ''));
           buildToneExportItems(activeProject.tone).forEach(function (x) { lines.push('- **' + x.label + ':** ' + x.value); });
           lines.push('');
         }
@@ -3493,7 +3471,7 @@
         document.getElementById('btnApplyTplCancel').addEventListener('click', function () { document.getElementById('applyToneTplModal').hidden = true; });
         document.getElementById('btnClearToneFields').addEventListener('click', function () {
           if (!activeProject) return;
-          openConfirm('ล้างช่องโทนทั้งหมด?', 'ต้องการล้างชื่อโทน ช่องหลัก 6 ช่อง และช่องกำหนดเองทั้งหมดของโปรเจคนี้หรือไม่', function () {
+          openConfirm('ล้างช่องโทนทั้งหมด?', 'ต้องการล้างชื่อโทน รายละเอียด และ Ref ในส่วนนี้ของโปรเจคนี้หรือไม่', function () {
             activeProject.tone = makeBlankTone('');
             saveActiveProject(); renderWsHeader(); renderTonePanel(); showToast('ล้างช่องโทนทั้งหมดแล้ว');
           });
