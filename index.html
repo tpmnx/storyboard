@@ -1089,7 +1089,7 @@
             </div>
           </div>
 
-          <span class="pill pill-slate" id="wsStatsPill">8 ซีน · รวม 01:00</span>
+          <span class="pill pill-slate" id="wsStatsPill" role="button" title="แตะเพื่อแก้เวลารวม" style="cursor:pointer;">8 ซีน · รวม 01:00</span>
           <span class="pill pill-emerald" id="wsSavePill">
             <span class="dot" style="background:#10B981;"></span>บันทึกอัตโนมัติ
           </span>
@@ -2452,7 +2452,7 @@
               '<h2 class="proj-title" data-hub-open="' + escapeHtml(p.id) + '">' + escapeHtml(p.title) + '</h2>' +
               '<div class="proj-meta">' +
                 '<span>' + (p.sceneCount || 0) + ' ซีน</span>' +
-                '<span>· ' + fmtTime(p.totalDuration || 0) + '</span>' +
+                '<button type="button" class="btn btn-xs" data-hub-time="' + escapeHtml(p.id) + '">' + fmtTime(p.totalDuration || 0) + ' ✏️</button>' +
                 (p.shootDate ? '<span>· ถ่าย ' + escapeHtml(p.shootDate) + '</span>' : '') +
                 '<span>· อัปเดต ' + fmtThaiDate(p.updatedAt) + '</span>' +
               '</div>' +
@@ -2471,7 +2471,7 @@
 
       function renderWsHeader() {
         if (!activeProject) return;
-        document.getElementById('wsStatsPill').textContent = activeProject.scenes.length + ' ซีน · รวม ' + fmtTime(calcTotalDuration(activeProject.scenes));
+        document.getElementById('wsStatsPill').textContent = activeProject.scenes.length + ' ซีน · รวม ' + fmtTime(calcTotalDuration(activeProject.scenes)) + ' ✏️';
         document.getElementById('wsTitleInput').value = activeProject.meta.title || '';
         document.getElementById('wsStatusSelect').value = activeProject.meta.status || 'กำลังถ่ายทำ';
         var tName = (activeProject.tone && activeProject.tone.name || '').trim();
@@ -2548,7 +2548,7 @@
           html += '<div class="' + cls + '" data-gidx="' + idx + '"><div class="frame-box ' + aspectCls + '">' +
             (src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(s.title) + '" />'
                  : '<div class="frame-placeholder"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M8 5l1.5-2h5L16 5"/></svg><div style="font-size:12px;font-weight:700;color:var(--text-muted);">ซีน ' + (idx + 1) + '</div><button type="button" class="quick-upload-btn" data-qupload="' + escapeHtml(s.id) + '">+ ใส่รูป</button></div>') +
-            '<span class="corner-badge">' + (idx + 1) + ' · ' + s.duration + ' วิ</span>' +
+            '<span class="corner-badge" data-dur="' + idx + '" title="แตะเพื่อแก้เวลา" style="pointer-events:auto;cursor:pointer;padding:6px 10px;z-index:4;">' + (idx + 1) + ' · ' + s.duration + ' วิ ✏️</span>' +
             '<span class="drag-handle" draggable="true" data-drag-idx="' + idx + '" title="ลากเพื่อสลับลำดับ">⋮⋮</span>' +
             '<div class="g-label-overlay extra-label"><div style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(s.title) + '</div><div style="font-size:10px;color:#FDE68A;">' + escapeHtml(s.transition || 'Cut') + '</div></div>' +
           '</div></div>';
@@ -3238,7 +3238,46 @@
         if (dx) m.style.transform = 'translateX(' + dx + 'px)';
       }
 
+      /* ---- แก้เวลา ---- */
+      function parseTime(v) {
+        var m = String(v).trim().match(/^(?:(\d+)[:.])?(\d+)$/);
+        return m ? Number(m[1] || 0) * 60 + Number(m[2]) : 0;
+      }
+      function afterTimeChange(p) {
+        saveProjectData(p, true);
+        if (activeProject && activeProject.id === p.id) { activeProject = p; renderWorkspace(); }
+        if (currentView === 'hub') renderHub();
+      }
+      function editTotalTime(pid) {
+        var p = loadProjectById(pid); if (!p) return;
+        var old = calcTotalDuration(p.scenes), n = p.scenes.length;
+        var v = window.prompt('เวลารวมของคลิป (นาที:วินาที เช่น 1:30 หรือพิมพ์เป็นวินาที)\nเวลาแต่ละฉากจะปรับตามสัดส่วน', fmtTime(old));
+        if (v === null) return;
+        var total = parseTime(v);
+        if (total < n || total > n * 600) { showToast('ใส่เวลาได้ตั้งแต่ ' + fmtTime(n) + ' ถึง ' + fmtTime(n * 600)); return; }
+        var sum = 0, acc = 0, used = 0;
+        p.scenes.forEach(function (s) { sum += Math.max(1, Number(s.duration) || 1); });
+        p.scenes.forEach(function (s, i) {
+          acc += Math.max(1, Number(s.duration) || 1);
+          var d = Math.round(total * acc / sum) - used;
+          d = Math.max(1, Math.min(d, total - used - (n - i - 1)));
+          s.duration = d; used += d;
+        });
+        afterTimeChange(p);
+        showToast('เวลารวม ' + fmtTime(calcTotalDuration(p.scenes)));
+      }
+      function editSceneTime(idx) {
+        var p = activeProject; if (!p || !p.scenes[idx]) return;
+        var v = window.prompt('เวลาของฉาก ' + (idx + 1) + ' (วินาที)', p.scenes[idx].duration);
+        if (v === null) return;
+        var d = parseTime(v);
+        if (d < 1 || d > 600) { showToast('ใส่ได้ 1–600 วินาที'); return; }
+        p.scenes[idx].duration = d;
+        afterTimeChange(p);
+      }
+
       function bindEvents() {
+        document.getElementById('wsStatsPill').addEventListener('click', function () { if (activeProject) editTotalTime(activeProject.id); });
         document.getElementById('btnDismissError').addEventListener('click', function () { document.getElementById('errorBanner').hidden = true; });
         document.addEventListener('click', function () {
           document.getElementById('exportMenu').hidden = true;
@@ -3261,6 +3300,7 @@
         });
         document.getElementById('hubGrid').addEventListener('click', function (e) {
           var op = e.target.closest('[data-hub-open]'); if (op) { switchToProject(op.getAttribute('data-hub-open')); return; }
+          var tm = e.target.closest('[data-hub-time]'); if (tm) { editTotalTime(tm.getAttribute('data-hub-time')); return; }
           var dup = e.target.closest('[data-hub-dup]');
           if (dup) { duplicateProject(dup.getAttribute('data-hub-dup')).then(function () { renderHub(); showToast('ทำสำเนาโปรเจคแล้ว'); }); return; }
           var meta = e.target.closest('[data-hub-meta]');
@@ -3570,6 +3610,7 @@
           var qu = e.target.closest('[data-qupload]');
           if (qu) { e.stopPropagation(); uploadTarget = { sceneId: qu.getAttribute('data-qupload'), projectId: activeProject.id }; document.getElementById('imageUploadInput').click(); return; }
           if (e.target.closest('.drag-handle')) return;
+          var du = e.target.closest('[data-dur]'); if (du) { editSceneTime(Number(du.getAttribute('data-dur'))); return; }
           var c = e.target.closest('.g-card'); if (c) openLightbox(Number(c.getAttribute('data-gidx')));
         });
         gCont.addEventListener('dragstart', function (e) {
