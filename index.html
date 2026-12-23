@@ -1109,10 +1109,7 @@
       <div class="ws-title-row">
         <input type="text" id="wsTitleInput" class="project-title-input" placeholder="ชื่อโปรเจค..." />
         <select id="wsStatusSelect" class="select status-select" title="สถานะโปรเจค">
-          <option value="กำลังวางแผน">กำลังวางแผน</option>
-          <option value="รอถ่ายทำ">รอถ่ายทำ</option>
           <option value="กำลังถ่ายทำ">กำลังถ่ายทำ</option>
-          <option value="ตัดต่อ">ตัดต่อ</option>
           <option value="เสร็จสมบูรณ์">เสร็จสมบูรณ์</option>
         </select>
         <span id="wsToneBadge" class="pill pill-gold" hidden></span>
@@ -1300,10 +1297,7 @@
           <div>
             <label class="field-label" for="npStatus">สถานะเริ่มต้น</label>
             <select id="npStatus" class="select">
-              <option value="กำลังวางแผน">กำลังวางแผน</option>
-              <option value="รอถ่ายทำ">รอถ่ายทำ</option>
               <option value="กำลังถ่ายทำ">กำลังถ่ายทำ</option>
-              <option value="ตัดต่อ">ตัดต่อ</option>
               <option value="เสร็จสมบูรณ์">เสร็จสมบูรณ์</option>
             </select>
           </div>
@@ -1389,10 +1383,7 @@
           <div>
             <label class="field-label" for="emStatus">สถานะ</label>
             <select id="emStatus" class="select">
-              <option value="กำลังวางแผน">กำลังวางแผน</option>
-              <option value="รอถ่ายทำ">รอถ่ายทำ</option>
               <option value="กำลังถ่ายทำ">กำลังถ่ายทำ</option>
-              <option value="ตัดต่อ">ตัดต่อ</option>
               <option value="เสร็จสมบูรณ์">เสร็จสมบูรณ์</option>
             </select>
           </div>
@@ -2204,7 +2195,7 @@
             title: opts.title || 'โปรเจคใหม่',
             platform: opts.platform || '',
             shootDate: opts.shootDate || '',
-            status: opts.status || 'กำลังวางแผน',
+            status: opts.status || 'กำลังถ่ายทำ',
             aspect: opts.aspect === '16-9' ? '16-9' : '9-16',
             createdAt: now,
             updatedAt: now
@@ -2288,7 +2279,8 @@
           if (!Array.isArray(p.checklist)) p.checklist = makeDefaultChecklist();
           if (!Array.isArray(p.refLinks)) p.refLinks = [];
           if (!Array.isArray(p.customTransitions)) p.customTransitions = [];
-          if (!p.meta) p.meta = { title: 'โปรเจค', platform: '', shootDate: '', status: 'กำลังวางแผน', aspect: '9-16', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+          if (p.meta && p.meta.status !== 'เสร็จสมบูรณ์') p.meta.status = 'กำลังถ่ายทำ';
+          if (!p.meta) p.meta = { title: 'โปรเจค', platform: '', shootDate: '', status: 'กำลังถ่ายทำ', aspect: '9-16', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
           return p;
         } catch (err) { return null; }
       }
@@ -2301,7 +2293,7 @@
           title: proj.meta.title,
           platform: proj.meta.platform || '',
           shootDate: proj.meta.shootDate || '',
-          status: proj.meta.status || 'กำลังวางแผน',
+          status: proj.meta.status || 'กำลังถ่ายทำ',
           aspect: proj.meta.aspect || '9-16',
           toneName: (proj.tone && proj.tone.name) ? proj.tone.name.trim() : '',
           sceneCount: proj.scenes.length,
@@ -2481,7 +2473,7 @@
         if (!activeProject) return;
         document.getElementById('wsStatsPill').textContent = activeProject.scenes.length + ' ซีน · รวม ' + fmtTime(calcTotalDuration(activeProject.scenes));
         document.getElementById('wsTitleInput').value = activeProject.meta.title || '';
-        document.getElementById('wsStatusSelect').value = activeProject.meta.status || 'กำลังวางแผน';
+        document.getElementById('wsStatusSelect').value = activeProject.meta.status || 'กำลังถ่ายทำ';
         var tName = (activeProject.tone && activeProject.tone.name || '').trim();
         var tb = document.getElementById('wsToneBadge');
         if (tName) { tb.textContent = tName; tb.hidden = false; } else { tb.hidden = true; }
@@ -3185,7 +3177,7 @@
         document.getElementById('npTitle').value = '';
         document.getElementById('npPlatform').value = '';
         document.getElementById('npShootDate').value = '';
-        document.getElementById('npStatus').value = 'กำลังวางแผน';
+        document.getElementById('npStatus').value = 'กำลังถ่ายทำ';
         document.getElementById('npAspect').value = '9-16';
         document.getElementById('npToneName').value = '';
         selectedTpl = 'faculty';
@@ -3269,7 +3261,7 @@
             document.getElementById('emTitle').value = p.meta.title || '';
             document.getElementById('emPlatform').value = p.meta.platform || '';
             document.getElementById('emShootDate').value = p.meta.shootDate || '';
-            document.getElementById('emStatus').value = p.meta.status || 'กำลังวางแผน';
+            document.getElementById('emStatus').value = p.meta.status || 'กำลังถ่ายทำ';
             document.getElementById('emAspect').value = p.meta.aspect || '9-16';
             document.getElementById('editMetaModal').hidden = false;
             return;
@@ -3310,6 +3302,8 @@
         document.getElementById('btnExportMenu').addEventListener('click', function (e) {
           e.stopPropagation();
           var m = document.getElementById('exportMenu'); m.hidden = !m.hidden;
+          m.classList.remove('left');
+          if (!m.hidden && m.getBoundingClientRect().left < 8) m.classList.add('left');
           document.getElementById('quickSwitcherMenu').hidden = true;
         });
         document.getElementById('menuPdf').addEventListener('click', function () { refreshPdfPreview(); document.getElementById('pdfModal').hidden = false; });
@@ -3810,7 +3804,7 @@
             var starter = createProjectObject({
               title: 'แนะนำคณะและตึกเรียน คณะพยาบาลศาสตร์ มธ. ศูนย์รังสิต',
               platform: 'TikTok / Reels',
-              status: 'กำลังวางแผน',
+              status: 'กำลังถ่ายทำ',
               aspect: '9-16',
               template: 'faculty'
             });
