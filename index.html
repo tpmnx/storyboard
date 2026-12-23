@@ -1169,13 +1169,12 @@
           <textarea id="toneOverview" class="textarea" data-tone-field="overview" rows="6" placeholder="เล่าภาพรวมของคลิป เช่น บรรยากาศ จังหวะตัดต่อ เพลง โทนสี ตัวหนังสือ มุมกล้อง..."></textarea>
         </div>
 
-        <!-- Unlimited User-Added Custom Fields -->
         <div class="custom-fields-wrap">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
             <strong style="font-size:12.5px;color:var(--text-muted);">Ref อ้างอิง</strong>
-            <button type="button" id="btnAddToneCustomField" class="btn btn-sm" style="color:var(--crimson);border-color:var(--crimson-border);background:var(--crimson-soft);">+ เพิ่ม Ref</button>
+            <button type="button" id="btnAddRefLink" class="btn btn-sm" style="color:var(--crimson);border-color:var(--crimson-border);background:var(--crimson-soft);">+ เพิ่ม Ref</button>
           </div>
-          <div id="toneCustomFieldsList"></div>
+          <div id="refLinksList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
     </section>
@@ -1185,7 +1184,7 @@
       <button type="button" class="tab-btn active" data-tab="gallery">ภาพเรียงฉาก (Storyboard)</button>
       <button type="button" class="tab-btn" data-tab="editor">การ์ดสตอรีบอร์ด</button>
       <button type="button" class="tab-btn" data-tab="shotlist">ตาราง Shot List</button>
-      <button type="button" class="tab-btn" data-tab="checklist">เช็กลิสต์ฝ่ายโสตฯ &amp; โน้ต Reference <span id="chkTabPill" class="pill pill-slate">0/0</span></button>
+      <button type="button" class="tab-btn" data-tab="checklist">เช็กลิสต์ฝ่ายโสตฯ &amp; โน้ต <span id="chkTabPill" class="pill pill-slate">0/0</span></button>
     </nav>
 
     <!-- TAB 1: ภาพเรียงฉาก (Default Active — Clean Image-First) -->
@@ -1277,13 +1276,8 @@
       <div id="checklistGrid" class="checklist-grid"></div>
 
       <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title">ลิงก์อ้างอิง (Reference Links)</div>
-          <button type="button" id="btnAddRefLink" class="btn btn-sm" style="color:var(--crimson);border-color:var(--crimson-border);">+ เพิ่มลิงก์ Reference</button>
-        </div>
         <div class="panel-body">
-          <div id="refLinksList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
-          <label class="field-label" for="refNotesInput">โน้ตทั่วไป / ไอเดียเพิ่มเติม</label>
+                    <label class="field-label" for="refNotesInput">โน้ตทั่วไป / ไอเดียเพิ่มเติม</label>
           <textarea id="refNotesInput" class="textarea" rows="4" placeholder="จดข้อสังเกต ไอเดียการตัดต่อ หรือข้อควรระวังในการถ่ายทำ..."></textarea>
         </div>
       </div>
@@ -1454,7 +1448,7 @@
       <div class="modal-body" style="font-size:13px;color:var(--text-muted);">
         โปรเจคนี้มีข้อความโทนคลิปอยู่แล้ว ต้องการนำแม่แบบมาใช้อย่างไรครับ?
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="btnApplyTplReplace" style="justify-content:flex-start;">แทนที่ทั้งหมด (รวม Ref)</button>
+          <button type="button" class="btn btn-primary" id="btnApplyTplReplace" style="justify-content:flex-start;">แทนที่ทั้งหมด</button>
           <button type="button" class="btn btn-teal" id="btnApplyTplFillEmpty" style="justify-content:flex-start;">เติมเฉพาะช่องที่ยังว่าง</button>
           <button type="button" class="btn" id="btnApplyTplCancel" style="justify-content:flex-start;">ยกเลิก</button>
         </div>
@@ -2297,6 +2291,13 @@
           if (!p || !p.id) return null;
           p.tone = normalizeTone(p.tone);
           delete p.toneMeta; // Strip any legacy preset flags
+          if (!Array.isArray(p.refLinks)) p.refLinks = [];
+          p.tone.customFields.forEach(function (cf) {
+            if (!(cf.label || cf.value) || p.refLinks.some(function (r) { return r.id === cf.id; })) return;
+            var link = /^https?:\/\/\S+$/.test(cf.value.trim());
+            p.refLinks.push({ id: cf.id, title: cf.label || 'Ref', url: link ? cf.value.trim() : '', note: link ? '' : cf.value });
+          });
+          p.tone.customFields = [];
           if (!Array.isArray(p.scenes) || !p.scenes.length) p.scenes = buildTemplateScenes('blank');
           if (!Array.isArray(p.checklist)) p.checklist = makeDefaultChecklist();
           if (!Array.isArray(p.refLinks)) p.refLinks = [];
@@ -2534,20 +2535,6 @@
           if (el) el.value = t[f.key] || '';
         });
 
-        var cfList = document.getElementById('toneCustomFieldsList');
-        if (!t.customFields.length) {
-          cfList.innerHTML = '<div style="font-size:12px;color:var(--text-soft);margin-top:6px;">ยังไม่มี Ref — กดปุ่ม "+ เพิ่ม Ref" เพื่อเพิ่ม</div>';
-        } else {
-          cfList.innerHTML = t.customFields.map(function (cf, i) {
-            return '<div class="custom-field-row">' +
-              '<input type="text" class="input" data-cf-label="' + i + '" value="' + escapeHtml(cf.label) + '" placeholder="ชื่อ Ref" />' +
-              '<textarea class="textarea" rows="1" style="min-height:36px;" data-cf-value="' + i + '" placeholder="รายละเอียด หรือวางลิงก์...">' + escapeHtml(cf.value) + '</textarea>' +
-              '<button type="button" class="btn btn-danger-outline btn-icon" data-cf-del="' + i + '" title="ลบ Ref นี้">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>' +
-              '</button>' +
-            '</div>';
-          }).join('');
-        }
       }
 
       /* =====================================================================
@@ -2855,6 +2842,9 @@
             if (lbl || val) items.push({ label: lbl || 'Ref', value: val || '-' });
           });
         }
+        if (activeProject && tone === activeProject.tone) activeProject.refLinks.forEach(function (r) {
+          items.push({ label: 'Ref: ' + r.title, value: [r.url, r.note].filter(Boolean).join(' — ') || '-' });
+        });
         return items;
       }
 
@@ -2891,7 +2881,7 @@
           '</div>' +
         '</div>';
 
-        if (opts.showTone && toneHasContent(activeProject.tone)) {
+        if (opts.showTone && (toneHasContent(activeProject.tone) || activeProject.refLinks.length)) {
           var tItems = buildToneExportItems(activeProject.tone);
           html += '<div class="pdf-card" style="background:#FAFBFD;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;margin-bottom:16px;">' +
             '<div style="font-size:12px;font-weight:700;color:#B81D33;margin-bottom:6px;">รายละเอียดคลิป' + (activeProject.tone.name ? ': ' + escapeHtml(activeProject.tone.name) : '') + '</div>' +
@@ -2988,7 +2978,7 @@
         if (!activeProject) return;
         var tcs = getTimecodes(activeProject.scenes);
         var lines = ['# ' + activeProject.meta.title, ''];
-        if (toneHasContent(activeProject.tone)) {
+        if (toneHasContent(activeProject.tone) || activeProject.refLinks.length) {
           lines.push('## รายละเอียดคลิป' + (activeProject.tone.name ? ': ' + activeProject.tone.name : ''));
           buildToneExportItems(activeProject.tone).forEach(function (x) { lines.push('- **' + x.label + ':** ' + x.value); });
           lines.push('');
@@ -3375,16 +3365,6 @@
           var cv = e.target.getAttribute && e.target.getAttribute('data-cf-value');
           if (cv !== null) { activeProject.tone.customFields[Number(cv)].value = e.target.value; saveActiveProject(); }
         });
-        document.getElementById('btnAddToneCustomField').addEventListener('click', function () {
-          if (!activeProject) return;
-          activeProject.tone.customFields.push({ id: uid('cf'), label: '', value: '' });
-          saveActiveProject(); renderTonePanel();
-        });
-        document.getElementById('toneCustomFieldsList').addEventListener('click', function (e) {
-          var d = e.target.closest('[data-cf-del]'); if (!d || !activeProject) return;
-          activeProject.tone.customFields.splice(Number(d.getAttribute('data-cf-del')), 1);
-          saveActiveProject(); renderTonePanel();
-        });
         document.getElementById('btnSaveToneTemplate').addEventListener('click', function () {
           if (!activeProject) return;
           editingTplId = null;
@@ -3471,7 +3451,7 @@
         document.getElementById('btnApplyTplCancel').addEventListener('click', function () { document.getElementById('applyToneTplModal').hidden = true; });
         document.getElementById('btnClearToneFields').addEventListener('click', function () {
           if (!activeProject) return;
-          openConfirm('ล้างช่องโทนทั้งหมด?', 'ต้องการล้างชื่อโทน รายละเอียด และ Ref ในส่วนนี้ของโปรเจคนี้หรือไม่', function () {
+          openConfirm('ล้างช่องโทนทั้งหมด?', 'ต้องการล้างชื่อโทน และรายละเอียดของโปรเจคนี้หรือไม่ (Ref ยังอยู่)', function () {
             activeProject.tone = makeBlankTone('');
             saveActiveProject(); renderWsHeader(); renderTonePanel(); showToast('ล้างช่องโทนทั้งหมดแล้ว');
           });
