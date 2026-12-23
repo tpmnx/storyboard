@@ -1054,10 +1054,7 @@
       <div class="toolbar-group">
         <div id="hubStatusFilters" class="chip-row">
           <button type="button" class="chip active" data-hub-status="all">ทั้งหมด</button>
-          <button type="button" class="chip" data-hub-status="กำลังวางแผน">กำลังวางแผน</button>
-          <button type="button" class="chip" data-hub-status="รอถ่ายทำ">รอถ่ายทำ</button>
           <button type="button" class="chip" data-hub-status="กำลังถ่ายทำ">กำลังถ่ายทำ</button>
-          <button type="button" class="chip" data-hub-status="ตัดต่อ">ตัดต่อ</button>
           <button type="button" class="chip" data-hub-status="เสร็จสมบูรณ์">เสร็จสมบูรณ์</button>
         </div>
         <select id="hubSort" class="select" style="width:auto;padding:6px 10px;font-size:12px;">
@@ -1099,21 +1096,11 @@
         </div>
 
         <div class="ws-actions" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
-          <button type="button" id="btnOpenPdf" class="btn btn-primary btn-sm">ส่งออก PDF</button>
-          <div class="dropdown-wrap">
-            <button type="button" id="btnExportMenu" class="btn btn-teal btn-sm">ส่งออก / นำเข้า ▾</button>
+                    <div class="dropdown-wrap">
+            <button type="button" id="btnExportMenu" class="btn btn-teal btn-sm">ส่งออก ▾</button>
             <div id="exportMenu" class="dropdown-menu" hidden>
-              <button type="button" class="dropdown-item highlight" id="menuPdf">1. ส่งออก PDF (พรีวิวบน–ล่าง + รายละเอียด)</button>
-              <button type="button" class="dropdown-item" id="menuPrintShotlist">2. พิมพ์หน้างาน (A4 Shot List)</button>
-              <div class="dropdown-sep"></div>
-              <button type="button" class="dropdown-item" id="menuMd">3. ส่งออก Markdown (.md)</button>
-              <button type="button" class="dropdown-item" id="menuCsv">4. ส่งออก CSV สำหรับ Excel (.csv)</button>
-              <div class="dropdown-sep"></div>
-              <button type="button" class="dropdown-item" id="menuExportProj">5. ส่งออกโปรเจคนี้ (.json)</button>
-              <button type="button" class="dropdown-item" id="menuImportProj">6. นำเข้าโปรเจค (.json)</button>
-              <div class="dropdown-sep"></div>
-              <button type="button" class="dropdown-item" id="menuBackupAll">7. สำรองข้อมูลทุกโปรเจค (.json)</button>
-              <button type="button" class="dropdown-item" id="menuRestoreAll">8. กู้คืนข้อมูลสำรอง (.json)</button>
+              <button type="button" class="dropdown-item highlight" id="menuPdf">ส่งออก PDF</button>
+              <button type="button" class="dropdown-item" id="menuDocx">ส่งออก Word (.docx)</button>
             </div>
           </div>
         </div>
@@ -1234,7 +1221,6 @@
         </div>
         <div class="toolbar-group">
           <button type="button" id="btnAddSceneShot" class="btn btn-sm">+ เพิ่มฉาก</button>
-          <button type="button" id="btnShotCsv" class="btn btn-teal btn-sm">ส่งออก CSV</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -2974,6 +2960,101 @@
         });
       }
 
+      /* ---- ส่งออก Word (.docx) ---- */
+      function makeZip(files) {
+        var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+        var table = [];
+        for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n] = c >>> 0; }
+        function crc(d) { var x = 0xFFFFFFFF; for (var i = 0; i < d.length; i++) x = table[(x ^ d[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; }
+        function head(sig, size) { var v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); return v; }
+        files.forEach(function (f) {
+          var name = enc.encode(f[0]), data = typeof f[1] === 'string' ? enc.encode(f[1]) : f[1], sum = crc(data);
+          var l = head(0x04034b50, 30);
+          l.setUint16(4, 20, true); l.setUint16(12, 33, true); l.setUint32(14, sum, true); l.setUint32(18, data.length, true); l.setUint32(22, data.length, true); l.setUint16(26, name.length, true);
+          var h = head(0x02014b50, 46);
+          h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(14, 33, true); h.setUint32(16, sum, true); h.setUint32(20, data.length, true); h.setUint32(24, data.length, true); h.setUint16(28, name.length, true); h.setUint32(42, offset, true);
+          parts.push(l.buffer, name, data); central.push(h.buffer, name);
+          offset += 30 + name.length + data.length;
+        });
+        var size = central.reduce(function (a, p) { return a + p.byteLength; }, 0), e = head(0x06054b50, 22);
+        e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, offset, true);
+        return new Blob(parts.concat(central, [e.buffer]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      }
+
+      function imageSize(src) {
+        return new Promise(function (res) {
+          var img = new Image();
+          img.onload = function () { res({ w: img.width, h: img.height }); };
+          img.onerror = function () { res(null); };
+          img.src = src;
+        });
+      }
+
+      function exportDocx() {
+        if (!activeProject) return;
+        var proj = activeProject;
+        showToast('กำลังสร้างไฟล์ Word...');
+        preloadProjectImages(proj).then(function () {
+          var srcs = proj.scenes.map(function (s) {
+            var src = getSceneImageSrc(proj.id, s);
+            return /^data:image\/(jpeg|png|gif);base64,/.test(src) ? src : '';
+          });
+          return Promise.all(srcs.map(function (src) { return src ? imageSize(src) : null; })).then(function (sizes) {
+            var media = [], rels = '';
+            function x(v) { return escapeHtml(String(v == null ? '' : v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')); }
+            function run(text, rpr) {
+              return '<w:r><w:rPr>' + (rpr || '') + '</w:rPr>' + String(text).split('\n').map(function (t) { return '<w:t xml:space="preserve">' + x(t) + '</w:t>'; }).join('<w:br/>') + '</w:r>';
+            }
+            function para(text, size, bold, color) {
+              var rpr = (bold ? '<w:b/><w:bCs/>' : '') + (color ? '<w:color w:val="' + color + '"/>' : '') + (size ? '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/>' : '');
+              return '<w:p>' + run(text, rpr) + '</w:p>';
+            }
+            function field(label, value) { return value ? '<w:p>' + run(label + ': ', '<w:b/><w:bCs/>') + run(value) + '</w:p>' : ''; }
+            function picture(i) {
+              var src = srcs[i], size = sizes[i];
+              if (!src || !size) return '';
+              var type = src.slice(11, src.indexOf(';')), bin = atob(src.slice(src.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+              for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+              var id = i + 1, name = 'image' + id + '.' + type;
+              media.push(['word/media/' + name, bytes]);
+              rels += '<Relationship Id="img' + id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + name + '"/>';
+              var scale = Math.min(3200400 / size.w, 2880000 / size.h), cx = Math.round(size.w * scale), cy = Math.round(size.h * scale);
+              return '<w:p><w:r><w:drawing><wp:inline><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="' + name + '"/>' +
+                '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + id + '" name="' + name + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+                '<pic:blipFill><a:blip r:embed="img' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+            }
+
+            var tcs = getTimecodes(proj.scenes);
+            var body = para(proj.meta.title, 36, true, 'B81D33') +
+              para(proj.scenes.length + ' ซีน · รวม ' + fmtTime(calcTotalDuration(proj.scenes)) + ' · ' + proj.meta.status);
+            var items = buildToneExportItems(proj.tone);
+            if (items.length) {
+              body += para('รายละเอียดคลิป' + (proj.tone.name ? ': ' + proj.tone.name : ''), 28, true);
+              items.forEach(function (it) { body += field(it.label, it.value); });
+            }
+            proj.scenes.forEach(function (s, i) {
+              body += para('ฉาก ' + (i + 1) + ' — ' + s.title + ' (' + tcs[i].label + ')', 28, true, 'B81D33') + picture(i) +
+                field('สถานที่ถ่าย', s.location) + field('ขนาดภาพ/มุมกล้อง', s.shotSize) + field('การเคลื่อนกล้อง', s.cameraMove) +
+                field('ทรานซิชัน', s.transition) + field('บทพูด/VO', s.vo) + field('ข้อความบนจอ', s.onScreenText) + field('หมายเหตุ', s.notes);
+            });
+
+            var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>' +
+              body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>';
+            var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+            var zip = makeZip([
+              ['[Content_Types].xml', xml + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+              ['_rels/.rels', xml + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+              ['word/document.xml', doc],
+              ['word/_rels/document.xml.rels', xml + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>']
+            ].concat(media));
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(zip); a.download = 'Storyboard-' + proj.id + '.docx';
+            document.body.appendChild(a); a.click(); a.remove();
+            showToast('ดาวน์โหลดไฟล์ Word เรียบร้อย');
+          });
+        }).catch(function () { showToast('สร้างไฟล์ Word ไม่สำเร็จ'); });
+      }
+
       function exportMarkdown() {
         if (!activeProject) return;
         var tcs = getTimecodes(activeProject.scenes);
@@ -3226,21 +3307,13 @@
         document.getElementById('wsStatusSelect').addEventListener('change', function (e) { if (!activeProject) return; activeProject.meta.status = e.target.value; saveActiveProject(); });
 
         // Export dropdown
-        document.getElementById('btnOpenPdf').addEventListener('click', function () { refreshPdfPreview(); document.getElementById('pdfModal').hidden = false; });
         document.getElementById('btnExportMenu').addEventListener('click', function (e) {
           e.stopPropagation();
           var m = document.getElementById('exportMenu'); m.hidden = !m.hidden;
           document.getElementById('quickSwitcherMenu').hidden = true;
         });
         document.getElementById('menuPdf').addEventListener('click', function () { refreshPdfPreview(); document.getElementById('pdfModal').hidden = false; });
-        document.getElementById('menuPrintShotlist').addEventListener('click', function () { triggerPrint('shotlist'); });
-        document.getElementById('menuMd').addEventListener('click', exportMarkdown);
-        document.getElementById('menuCsv').addEventListener('click', exportCsv);
-        document.getElementById('btnShotCsv').addEventListener('click', exportCsv);
-        document.getElementById('menuExportProj').addEventListener('click', function () { openExportJsonDialog('single', activeProjectId); });
-        document.getElementById('menuImportProj').addEventListener('click', function () { document.getElementById('importProjectInput').click(); });
-        document.getElementById('menuBackupAll').addEventListener('click', function () { openExportJsonDialog('backup'); });
-        document.getElementById('menuRestoreAll').addEventListener('click', function () { document.getElementById('importBackupInput').click(); });
+        document.getElementById('menuDocx').addEventListener('click', exportDocx);
 
         // Import JSON handlers
         document.getElementById('importProjectInput').addEventListener('change', function (e) {
