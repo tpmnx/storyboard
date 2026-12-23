@@ -3228,6 +3228,16 @@
       /* =====================================================================
          12. EVENT BINDINGS
          ===================================================================== */
+      // เลื่อนเมนูให้อยู่ในจอเสมอ
+      function fitMenu(m) {
+        m.style.transform = '';
+        if (m.hidden) return;
+        var r = m.getBoundingClientRect(), w = document.documentElement.clientWidth;
+        var dx = r.right > w - 8 ? w - 8 - r.right : 0;
+        if (r.left + dx < 8) dx = 8 - r.left;
+        if (dx) m.style.transform = 'translateX(' + dx + 'px)';
+      }
+
       function bindEvents() {
         document.getElementById('btnDismissError').addEventListener('click', function () { document.getElementById('errorBanner').hidden = true; });
         document.addEventListener('click', function () {
@@ -3283,7 +3293,7 @@
               '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">' + escapeHtml(p.title) + '</span>' +
               '<span style="font-size:11px;color:var(--text-soft);">' + (p.sceneCount || 0) + '</span></button>';
           }).join('');
-          var m = document.getElementById('quickSwitcherMenu'); m.hidden = !m.hidden;
+          var m = document.getElementById('quickSwitcherMenu'); m.hidden = !m.hidden; fitMenu(m);
           document.getElementById('exportMenu').hidden = true;
         });
         document.getElementById('quickSwitcherList').addEventListener('click', function (e) {
@@ -3302,8 +3312,7 @@
         document.getElementById('btnExportMenu').addEventListener('click', function (e) {
           e.stopPropagation();
           var m = document.getElementById('exportMenu'); m.hidden = !m.hidden;
-          m.classList.remove('left');
-          if (!m.hidden && m.getBoundingClientRect().left < 8) m.classList.add('left');
+          fitMenu(m);
           document.getElementById('quickSwitcherMenu').hidden = true;
         });
         document.getElementById('menuPdf').addEventListener('click', function () { refreshPdfPreview(); document.getElementById('pdfModal').hidden = false; });
